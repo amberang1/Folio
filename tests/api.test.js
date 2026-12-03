@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {targetFor,requestAO3} from '../api/ao3.js';
+test('work URLs normalize to AO3 full work',()=>assert.equal(targetFor({url:'https://archiveofourown.org/works/123/chapters/456'}).href,'https://archiveofourown.org/works/123?view_full_work=true'));
+test('reject unsafe target URLs',()=>{for(const url of ['http://archiveofourown.org/works/1','https://localhost/works/1','https://archiveofourown.org/users/x','https://archiveofourown.org:444/works/1','https://a@archiveofourown.org/works/1'])assert.throws(()=>targetFor({url}))});
+test('adult consent is explicit',()=>{assert.equal(targetFor({url:'https://archiveofourown.org/works/1'}).searchParams.has('view_adult'),false);assert.equal(targetFor({url:'https://archiveofourown.org/works/1',adult:'1'}).searchParams.get('view_adult'),'true')});
+test('search encodes terms',()=>assert.equal(targetFor({search:'cats & rain'}).searchParams.get('work_search[query]'),'cats & rain'));
+test('blocks off-site or login redirects',async()=>{for(const location of ['https://example.org/works/1','/users/login'])await assert.rejects(requestAO3({url:'https://archiveofourown.org/works/1'},async()=>new Response(null,{status:302,headers:{location}})))});
+test('reads public HTML response',async()=>assert.equal(await requestAO3({url:'https://archiveofourown.org/works/1'},async()=>new Response('<html>test</html>',{headers:{'content-type':'text/html'}})),'<html>test</html>'));
